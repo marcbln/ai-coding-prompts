@@ -4,15 +4,56 @@ A collection of AI coding prompts, templates, and workflows for various developm
 
 ## Global Workflows
 
-The `global-commands/` directory contains global system prompts (workflows) for AI coding agents.
+The `global-commands/` directory contains global system prompts (workflows) for AI coding agents. Every file in
+that directory becomes a slash command in OpenCode (`/name`) and a workflow in Windsurf (`@name`); the file name
+without the `.md` extension is the trigger.
 
-## Available Workflows
+## Command Reference
 
+### Shortcut Commands
 
-| File           | Trigger Command | Description                                                                   |
-| :--------------- | :---------------- | :------------------------------------------------------------------------------ |
-| `architect.md` | `@architect`    | Acts as a Product Manager to interview you and build a`requirements.md` file. |
-| `save-plan.md` | `@save-plan`    | Generates a structured implementation plan and saves it to`ai-backlog/plans`. |
+The short ones exist to be typed dozens of times a day — hence the one and two letter names.
+
+| File                    | Trigger               | Description                                                                                          |
+| :---------------------- | :-------------------- | :--------------------------------------------------------------------------------------------------- |
+| `aa.md`                 | `/aa`                 | **Work fully autonomously**: no questions, own decisions, keep iterating until genuinely great.      |
+| `c.md`                  | `/c`                  | Continue — resume the current work without new instructions.                                         |
+| `r.md`                  | `/r`                  | Ask for a recommendation plus the reasoning behind it.                                               |
+| `wtf.md`                | `/wtf`                | Ask the agent what it is currently doing (stress check when it went off track).                      |
+| `gc.md`                 | `/gc`                 | Commit all changes with a descriptive message, then push.                                            |
+| `gcb.md`                | `/gcb`                | Same as `/gc`, plus a `composer.json` version bump when it makes sense.                              |
+| `ip.md`                 | `/ip`                 | Run the `implement-plan` skill against an existing plan file.                                        |
+| `dd.md`                 | `/dd`                 | Open documents (or a folder) in docdeck.                                                             |
+| `report.md`             | `/report`             | Generate the right session report (bug / bugfix / analysis / implementation) and open it in docdeck. |
+| `generate-changelog.md` | `/generate-changelog` | Analyze git diffs and append a semantic-versioned `CHANGELOG.md` entry.                              |
+| `tokenscope.md`         | `/tokenscope`         | Analyze token usage for the current session, broken down by category.                                |
+
+### `/aa` — Work Fully Autonomously
+
+`/aa` is the shortest way to say *"you're in charge — don't come back until it's great."*
+
+**What the name means.** `aa` is **a**pprove **a**ll. It stands in for the permission prompt that keeps
+interrupting long runs ("do you want to proceed?" → yes, to everything, this whole time). The doubled letter is
+also the fastest thing to type: both keystrokes are one key, so it settles into muscle memory instead of being
+looked up.
+
+**What it sends.** The command expands to:
+
+> Work fully autonomously from start to finish: don't stop to ask me questions, make the decisions yourself, and
+> keep iterating until it's genuinely great.
+
+**Two ways to use it.**
+
+- `/aa` — switch the current work into autonomous mode. Applies to what you were already doing, or pair it with a
+  task in the same message.
+- `/aa <task>` — hand over a task with full autonomy, e.g. `/aa make the checkout flow pass on mobile Safari`.
+
+**When to use it.** Work you would trust yourself to finish without check-ins: refactors, "get the tests green",
+polish passes, and multi-file changes with a clear goal.
+
+**When not to use it.** Anything irreversible or ambiguous in scope — destructive migrations, deleting data,
+pricing or legal decisions. Autonomy removes the checkpoints, not the consequences; scope it well first, or use
+the plan/skill commands to firm up the goal before letting go.
 
 ## BDD Workflow Agents
 
@@ -126,8 +167,8 @@ The skills collection includes specialized tools for:
 
 ## Usage
 
-Once installed, the workflows and skills will be available in Windsurf through:
-- Workflow commands (e.g., `@architect`, `@save-plan`)
+Once installed, the workflows and skills will be available in your agent through:
+- Command triggers (e.g. `/aa`, `/gc`, `/r` in OpenCode; `@aa`, `@gc` in Windsurf)
 - BDD workflow agents for structured development
 - Skills for specialized tasks and automation
 
