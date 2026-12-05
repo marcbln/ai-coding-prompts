@@ -42,14 +42,15 @@ uv run --script $POV check --strict
 
 ## Discovery
 
-skillman installs the skill by symlink, so this directory is the source of truth
-and the docs travel with it:
+`agent-composer` installs the skill by symlink into every enabled target, so this
+directory is the source of truth and the docs travel with it:
 
 ```sh
-skillman select projects-overview-writer
-skillman sync
+agent-composer skill add projects-overview-writer --source own
+agent-composer sync --check
 ```
 
+(`skillman` is retired; its skill backend now lives in `agent-composer skill …`.)
 A manual `ln -s .../global-skills/projects-overview-writer ~/.config/opencode/skills/`
 works too; `SKILL.md` and the docs are read from the same directory.
 
