@@ -1475,7 +1475,7 @@ def cmd_check(args) -> int:
     # The tool's lane: project.md bodies. Protected files are sb-owned; anything
     # else that changed is reported but does not fail the run.
     protected = re.compile(r"(^|/)index\.md$|(^|/)log\.md$|^registry/")
-    editorial = re.compile(r"^(private|topdata)/[^/]+/project\.md$|^\.gitignore$|^AGENTS\.md$|^CHANGELOG\.md$")
+    editorial = re.compile(r"^(private|topdata)/[^/]+/project\.md$|^\.gitignore$|^AGENTS\.md$|^CHANGELOG\.md$|^README\.md$")
     for name in diff:
         if protected.search(name):
             errors.append(f"protected file modified: {name}")

@@ -10,6 +10,11 @@ Writes the prose half of a projects-overview bundle. `sb` owns the scaffold
 and the `tags: []` slot. It never invents facts: every sentence comes from a
 source it can name, and the body ends with the list of sources used.
 
+Human docs: [README.md](README.md) for the map,
+[docs/using-it.md](docs/using-it.md) for the worked example and troubleshooting,
+[docs/how-it-works.md](docs/how-it-works.md) for the artifacts and what `check`
+enforces.
+
 Two layers, on purpose:
 
 1. **`pov.py gather`** — deterministic evidence collection (git, files, chats).
