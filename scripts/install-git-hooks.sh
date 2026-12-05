@@ -18,8 +18,8 @@ usage() {
     cat <<EOF
 Usage: scripts/${SCRIPT_NAME} [--force] [--uninstall]
 
-Install the ${HOOK_NAME} hook that refreshes skillman after commits that
-touch global-skills/.
+Install the ${HOOK_NAME} hook that warns when a commit changes a skill and
+prints the agent-composer command that resolves it.
 
 Options:
   -f, --force      Replace an existing hook, backing it up first.

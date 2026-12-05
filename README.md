@@ -116,8 +116,9 @@ This repository includes a `prompts` CLI tool to help manage skills and workflow
 ./prompts workflow list
 ./prompts workflow new "my-workflow" --desc "Description" --auto
 
-# Syncing skills into agent directories is handled by skillman:
-# ~/devel/skillman -> `skillman scan`, `skillman select NAME`, `skillman sync`
+# Syncing skills into agent directories is handled by agent-composer:
+# agent-composer skill add NAME --source own
+# agent-composer sync --only skills --check
 ```
 
 The CLI handles creating the correct directory structures and scaffold files automatically.

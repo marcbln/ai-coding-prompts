@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # post-commit
-# Refresh skillman after a commit that touches global-skills/ and warn on drift.
+# Warn when a commit changes a skill, and print the agent-composer command that
+# resolves it. Never runs a scan itself: `agent-composer sync --only skills
+# --check` hashes every skill folder and takes minutes, which is far too slow
+# for a commit hook.
 #
-# This hook is installed by scripts/install-git-hooks.sh. It never blocks the
-# commit: every failure is reported as a warning and exits 0.
+# Installed by scripts/install-git-hooks.sh. Never blocks a commit.
 
 # -e: exit on unhandled failure
 # -u: treat unset variables as an error
@@ -25,45 +27,71 @@ warn() {
     printf '%s: warning: %s\n' "$HOOK_NAME" "$*" >&2
 }
 
-# Report whether the commit changed anything under global-skills/.
-# Returns 0 when at least one changed path is a skill source.
-commit_touches_skills() {
+# Print the unique skill names touched by the commit, one per line.
+# A path counts only when it has a directory component below global-skills/.
+changed_skills() {
     local repo_root="$1"
-    local changed
 
-    changed="$(git -C "$repo_root" diff-tree --root --no-commit-id --name-only -r -m HEAD 2>/dev/null)" || return 1
-    while IFS= read -r path; do
-        [[ "$path" == "$SKILLS_PREFIX"* ]] && return 0
-    done <<< "$changed"
-    return 1
+    git -C "$repo_root" diff-tree --root --no-commit-id --name-only -r -m HEAD 2>/dev/null |
+        awk -F/ -v prefix="$SKILLS_PREFIX" '
+            index($0, prefix) == 1 && NF >= 3 { print $2 }
+        ' |
+        sort -u
+}
+
+# Report whether a skill is already approved in the agent-composer config.
+# Usage: is_selected <config> <name>
+is_selected() {
+    local config="$1" name="$2"
+
+    [[ -f "$config" ]] || return 1
+    grep -Fqx -- "  - name: $name" "$config"
 }
 
 main() {
-    local repo_root
-
-    if ! command -v skillman >/dev/null 2>&1; then
-        warn "skillman not found on PATH; skipping skill refresh."
-        return 0
-    fi
+    local repo_root config
+    local -a changed=() approved=() unapproved=() removed=()
+    local name
 
     repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || return 0
 
-    if ! commit_touches_skills "$repo_root"; then
+    while IFS= read -r name; do
+        [[ -n "$name" ]] && changed+=("$name")
+    done < <(changed_skills "$repo_root")
+
+    (( ${#changed[@]} )) || return 0
+
+    if ! command -v agent-composer >/dev/null 2>&1; then
+        warn "agent-composer not found on PATH; skipping skill drift hint."
         return 0
     fi
 
-    if ! skillman scan --refresh >/dev/null 2>&1; then
-        warn "skillman scan --refresh failed; skills were not refreshed."
-        return 0
+    config="${AGENT_COMPOSER_CONFIG:-$HOME/.config/agent-composer/config.yaml}"
+
+    for name in "${changed[@]}"; do
+        if [[ ! -d "$repo_root/global-skills/$name" ]]; then
+            removed+=("$name")
+        elif is_selected "$config" "$name"; then
+            approved+=("$name")
+        else
+            unapproved+=("$name")
+        fi
+    done
+
+    if (( ${#approved[@]} )); then
+        warn "skill content changed: ${approved[*]}"
+        log "  review:  agent-composer sync --only skills --check"
+        log "  accept:  agent-composer sync --only skills --accept-changed"
     fi
 
-    local status_rc=0
-    skillman status >/dev/null 2>&1 || status_rc=$?
+    if (( ${#unapproved[@]} )); then
+        warn "skill not approved yet: ${unapproved[*]}"
+        log "  approve: agent-composer skill add <name> --source own"
+    fi
 
-    if (( status_rc == 2 )); then
-        warn "skillman reports drift after this commit. Run 'skillman status' to inspect and 'skillman sync --accept-changed' to relink."
-    elif (( status_rc != 0 )); then
-        warn "skillman status failed; run it manually to check for drift."
+    if (( ${#removed[@]} )); then
+        warn "skill directory removed: ${removed[*]}"
+        log "  drop:    agent-composer skill drop <name>"
     fi
 
     return 0
