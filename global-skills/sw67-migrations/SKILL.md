@@ -96,6 +96,14 @@ class Migration1753000000AddFoo extends MigrationStep
 - Document the migration with a class docblock: short **What** (schema/data change) and **Why**
   (the driver/rationale, e.g. the feature or bugfix that requires it). A one- to two-line docblock is
   enough; the existing `update()`/`updateDestructive()` bodies show the how.
+- Any fixed UUID baked into a migration (e.g. `rule.id`, `rule_condition.id`, `flow_sequence.id`
+  constants for seeded data) must be a **real random UUID generated on the shell**, never invented by
+  the LLM. Generate each one fresh with `tr -d '-' < /proc/sys/kernel/random/uuid` (fallback:
+  `uuidgen | tr -d '-'`) so you get the **32-char hyphenless hex** form Shopware expects, and paste
+  that into the constant. Shopware stores ids as `BINARY(16)`: `hex2bin()` / `UNHEX()` need the bare
+  32 hex chars — a hyphenated `xxxxxxxx-xxxx-...` string makes `hex2bin()` emit a deprecation/fail
+  and the insert/select matches nothing. Every constant gets its own generated UUID — no shared
+  prefixes or sequentially tweaked last digits, and no "looks like a UUID" hand-made strings.
 
 ## Gotchas
 
@@ -125,12 +133,15 @@ class Migration1753000000AddFoo extends MigrationStep
 - ❌ Guessing a timestamp instead of running `date +%s` — invented values (e.g. `1765200000`) may be in the
   past or collide with existing ones; use real now and verify it's greater than the last used timestamp.
 - ❌ Skipping a version bump "because the migration is trivial" (`ADD COLUMN`, backfill, index) — the lifecycle fires per version, not per change size.
+- ❌ Inventing UUIDs for `rule`/`rule_condition`/`flow_sequence` (or any other seeded row) in your head — always generate them with `tr -d '-' < /proc/sys/kernel/random/uuid`. Hand-crafted "UUID-looking" constants (e.g. `b7e4c1a20f5d4e8a9c3b6d1f2a4c8e07`, `...e08`, `...e09`) are not real UUIDs and can collide between migrations/runs.
+- ❌ Pasting the hyphenated UUID (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) into `hex2bin()` / `UNHEX()` — Shopware ids are 32-char hyphenless hex; strip the hyphens (`tr -d '-'`).
 
 ## Quick Checklist When Adding a Migration
 
 - [ ] New class: `src/Migration/Migration<timestamp><Description>.php` extends `MigrationStep`
 - [ ] Timestamp = `date +%s` (real now), unique, ascending after the last used one, within `1 .. 2147483647`
 - [ ] Class docblock explains **What** (change) and **Why** (rationale), e.g. the feature/bugfix driving it
+- [ ] Every fixed UUID constant is from `tr -d '-' < /proc/sys/kernel/random/uuid` — real random, hyphenless 32-char hex, one per constant, never LLM-invented
 - [ ] `update()` and `updateDestructive()` are symmetric
 - [ ] `version` in `composer.json` is bumped in the same change as the migration
 - [ ] Migrations run via plugin update in the focus-* Docker: `docker exec focus-www php bin/console plugin:update <TechnicalName>`
